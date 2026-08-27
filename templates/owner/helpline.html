@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:30px;">
+        <h2><i class="fa-solid fa-headset"></i> Support Ticketing System</h2>
+        <a href="{{ url_for('owner_home') }}" class="btn-primary" style="background:#1f2937; border:1px solid #374151; color:white;"><i class="fa-solid fa-arrow-left"></i> Back to Owner Panel</a>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-bottom:20px;">All User Tickets</h3>
+        
+        <div style="display:flex; flex-direction:column; gap:15px;">
+            {% for t in tickets %}
+            <div style="background:rgba(255,255,255,0.03); border:1px solid #374151; border-radius:8px; padding:15px; border-left:4px solid {% if t.status == 'resolved' %}var(--accent-green){% else %}#f59e0b{% endif %};">
+                
+                <div style="display:flex; justify-content:space-between; margin-bottom:10px; flex-wrap:wrap; gap:10px;">
+                    <div>
+                        <h4 style="margin:0 0 5px; font-size:1.1rem; color:white;">{{ t.subject }}</h4>
+                        <div style="font-size:0.8rem; color:var(--text-muted);">
+                            By: <a href="{{ url_for('public_profile', uid=t.uid) }}" style="color:var(--accent-green); text-decoration:none;">{{ t.username }}</a> ({{ t.uid }}) &middot; {{ t.created_at.strftime('%Y-%m-%d %H:%M') }}
+                        </div>
+                    </div>
+                    <span style="font-size:0.8rem; padding:3px 8px; border-radius:4px; font-weight:bold; background:{% if t.status == 'resolved' %}rgba(16, 185, 129, 0.2){% else %}rgba(245, 158, 11, 0.2){% endif %}; color:{% if t.status == 'resolved' %}var(--accent-green){% else %}#f59e0b{% endif %}; height:fit-content;">
+                        {% if t.status == 'resolved' %}<i class="fa-solid fa-check-circle"></i> Resolved{% else %}<i class="fa-regular fa-clock"></i> Open{% endif %}
+                    </span>
+                </div>
+                
+                <div style="background:#111827; padding:10px; border-radius:5px; font-size:0.9rem; color:var(--text-muted); margin-bottom:15px;">
+                    {{ t.message }}
+                </div>
+                
+                {% if t.status == 'open' %}
+                <form action="{{ url_for('owner_helpline_reply', ticket_id=t.id) }}" method="POST">
+                    <div style="display:flex; gap:10px;">
+                        <input type="text" name="reply" placeholder="Type your reply to resolve this ticket..." style="flex:1; padding:10px; background:#1f2937; border:1px solid #374151; color:white; border-radius:5px;" required>
+                        <button type="submit" class="btn-primary" style="background:var(--accent-purple);"><i class="fa-solid fa-paper-plane"></i> Reply & Resolve</button>
+                    </div>
+                </form>
+                {% else %}
+                <div style="background:rgba(119, 0, 255, 0.1); border:1px solid rgba(119, 0, 255, 0.3); padding:10px; border-radius:5px;">
+                    <strong style="color:var(--accent-purple); font-size:0.85rem;"><i class="fa-solid fa-crown"></i> Your Reply:</strong>
+                    <p style="margin:5px 0 0; font-size:0.9rem; color:white;">{{ t.reply }}</p>
+                </div>
+                {% endif %}
+                
+            </div>
+            {% else %}
+            <div style="text-align:center; padding:40px; color:var(--text-muted);">
+                <i class="fa-solid fa-clipboard-check" style="font-size:2rem; margin-bottom:10px;"></i>
+                <p>No support tickets found.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Cropper.js CSS -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+
+<div class="dashboard-container" style="max-width: 600px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:30px;">
+        <h2><i class="fa-solid fa-user-pen"></i> Edit Profile</h2>
+        <a href="{{ url_for('profile') }}" class="btn-primary" style="background:#1f2937;">Cancel</a>
+    </div>
+
+    <div class="card">
+        <form action="{{ url_for('edit_profile') }}" method="POST" enctype="multipart/form-data" id="editProfileForm">
+            
+            <h4 style="margin-bottom:15px; color:var(--text-muted); border-bottom:1px solid #374151; padding-bottom:5px;">Personal Info</h4>
+            
+            <!-- Profile Pic with Crop -->
+            <div class="input-group" style="text-align:center; margin-bottom:20px;">
+                <div style="width:100px; height:100px; border-radius:50%; margin:0 auto 10px; border:2px solid var(--accent-purple); overflow:hidden; background:#333;">
+                    <img id="dpPreview" src="{{ url_for('static', filename='uploads/' + user_info.profile_pic) }}" alt="DP" style="width:100%; height:100%; object-fit:cover;">
+                </div>
+                <label style="cursor:pointer; color:var(--accent-purple); font-size:0.9rem;">
+                    <i class="fa-solid fa-camera"></i> Change Picture
+                    <input type="file" id="dpFileInput" accept="image/*" style="display:none;">
+                </label>
+                <!-- Hidden input that receives the cropped file -->
+                <input type="file" name="profile_pic" id="dpCroppedInput" style="display:none;">
+            </div>
+
+            <div style="display:flex; gap:8px; align-items:flex-end; margin-bottom:15px;">
+                <div style="flex:0 0 120px;">
+                    <label style="display:block; font-size:0.8rem; color:var(--text-muted); margin-bottom:5px;"><i class="fa-brands fa-whatsapp" style="color:#25D366;"></i> Code</label>
+                    <select name="country_code" style="width:100%; padding:12px 8px; background:#1f2937; border:1px solid #374151; color:white; border-radius:8px; font-size:0.85rem;">
+                        <option value="+91" {% if user_info.whatsapp and user_info.whatsapp.startswith('+91') %}selected{% endif %}>🇮🇳 +91</option>
+                        <option value="+1" {% if user_info.whatsapp and user_info.whatsapp.startswith('+1') %}selected{% endif %}>🇺🇸 +1</option>
+                        <option value="+44" {% if user_info.whatsapp and user_info.whatsapp.startswith('+44') %}selected{% endif %}>🇬🇧 +44</option>
+                        <option value="+971" {% if user_info.whatsapp and user_info.whatsapp.startswith('+971') %}selected{% endif %}>🇦🇪 +971</option>
+                        <option value="+61" {% if user_info.whatsapp and user_info.whatsapp.startswith('+61') %}selected{% endif %}>🇦🇺 +61</option>
+                        <option value="+81" {% if user_info.whatsapp and user_info.whatsapp.startswith('+81') %}selected{% endif %}>🇯🇵 +81</option>
+                        <option value="+49" {% if user_info.whatsapp and user_info.whatsapp.startswith('+49') %}selected{% endif %}>🇩🇪 +49</option>
+                        <option value="+33" {% if user_info.whatsapp and user_info.whatsapp.startswith('+33') %}selected{% endif %}>🇫🇷 +33</option>
+                        <option value="+55" {% if user_info.whatsapp and user_info.whatsapp.startswith('+55') %}selected{% endif %}>🇧🇷 +55</option>
+                        <option value="+86" {% if user_info.whatsapp and user_info.whatsapp.startswith('+86') %}selected{% endif %}>🇨🇳 +86</option>
+                        <option value="+7" {% if user_info.whatsapp and user_info.whatsapp.startswith('+7') %}selected{% endif %}>🇷🇺 +7</option>
+                        <option value="+82" {% if user_info.whatsapp and user_info.whatsapp.startswith('+82') %}selected{% endif %}>🇰🇷 +82</option>
+                        <option value="+62" {% if user_info.whatsapp and user_info.whatsapp.startswith('+62') %}selected{% endif %}>🇮🇩 +62</option>
+                        <option value="+92" {% if user_info.whatsapp and user_info.whatsapp.startswith('+92') %}selected{% endif %}>🇵🇰 +92</option>
+                        <option value="+880" {% if user_info.whatsapp and user_info.whatsapp.startswith('+880') %}selected{% endif %}>🇧🇩 +880</option>
+                        <option value="+234" {% if user_info.whatsapp and user_info.whatsapp.startswith('+234') %}selected{% endif %}>🇳🇬 +234</option>
+                    </select>
+                </div>
+                <div class="input-group" style="flex:1; margin-bottom:0;">
+                    <i class="fa-solid fa-phone"></i>
+                    <input type="text" name="whatsapp_number" placeholder="Phone Number (without code)" value="{{ user_info.whatsapp|replace('+91','')|replace('+1','')|replace('+44','')|replace('+971','')|replace('+61','')|replace('+81','')|replace('+49','')|replace('+33','')|replace('+55','')|replace('+86','')|replace('+7','')|replace('+82','')|replace('+62','')|replace('+92','')|replace('+880','')|replace('+234','') if user_info.whatsapp else '' }}">
+                </div>
+            </div>
+            
+            <div class="input-group">
+                <i class="fa-brands fa-instagram"></i>
+                <input type="text" name="instagram" placeholder="Instagram Username" value="{{ user_info.instagram or '' }}">
+            </div>
+            
+            <div class="input-group">
+                <i class="fa-solid fa-envelope"></i>
+                <input type="email" name="gmail" placeholder="Gmail Address" value="{{ user_info.gmail or '' }}">
+            </div>
+            
+            <h4 style="margin:25px 0 15px; color:var(--text-muted); border-bottom:1px solid #374151; padding-bottom:5px;">Gaming Info</h4>
+            
+            <div class="input-group">
+                <i class="fa-solid fa-gamepad"></i>
+                <input type="text" name="in_game_name" placeholder="In-Game Name (IGN)" value="{{ user_info.in_game_name or '' }}">
+            </div>
+
+            <!-- Existing Game UIDs List -->
+            {% if gaming_ids %}
+            <div style="margin-bottom:15px;">
+                <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;"><i class="fa-solid fa-list"></i> Your Game UIDs</p>
+                {% for gid in gaming_ids %}
+                <div style="display:flex; align-items:center; justify-content:space-between; background:#1f2937; border:1px solid #374151; border-radius:8px; padding:10px 14px; margin-bottom:6px;">
+                    <div>
+                        <span style="color:var(--accent-purple); font-size:0.85rem; font-weight:600;">{{ gid.game_name }}</span>
+                        <span style="color:var(--text-muted); font-size:0.8rem; margin:0 6px;">→</span>
+                        <span style="color:white; font-size:0.9rem;">{{ gid.player_id }}</span>
+                    </div>
+                    <form action="{{ url_for('delete_gaming_id', gid_id=gid.id) }}" method="POST" style="margin:0;" onsubmit="return confirm('Remove this UID?')">
+                        <button type="submit" style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); color:#ef4444; padding:4px 10px; border-radius:6px; cursor:pointer; font-size:0.8rem;"><i class="fa-solid fa-trash-can"></i></button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Add New Game UID -->
+            <div style="background:rgba(119,0,255,0.05); border:1px solid rgba(119,0,255,0.2); border-radius:8px; padding:12px; margin-bottom:10px;">
+                <p style="font-size:0.8rem; color:var(--accent-purple); margin-bottom:10px;"><i class="fa-solid fa-plus"></i> Add New Game UID</p>
+                <div style="display:flex; gap:10px;">
+                    <div class="input-group" style="flex:1; margin-bottom:0;">
+                        <select name="game_id_select" style="width:100%; padding:12px; background:#1f2937; border:1px solid #374151; color:white; border-radius:8px;">
+                            <option value="">-- Select Game --</option>
+                            {% for game in games %}
+                            <option value="{{ game.id }}">{{ game.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="input-group" style="flex:2; margin-bottom:0;">
+                        <i class="fa-solid fa-id-card"></i>
+                        <input type="text" name="game_id_value" placeholder="Player ID (UID)">
+                    </div>
+                </div>
+            </div>
+            
+            <button type="submit" class="btn-primary full-width" style="margin-top:10px;"><i class="fa-solid fa-save"></i> Save Changes</button>
+        </form>
+    </div>
+</div>
+
+<!-- Crop Modal -->
+<div id="cropModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9999; align-items:center; justify-content:center;">
+    <div style="background:#111827; border:1px solid #374151; border-radius:12px; padding:20px; width:min(90vw,480px); max-height:90vh; display:flex; flex-direction:column; gap:15px;">
+        <h3 style="margin:0; color:white;"><i class="fa-solid fa-crop-simple" style="color:var(--accent-purple);"></i> Crop Your Photo</h3>
+        <div style="max-height:55vh; overflow:hidden; border-radius:8px; background:#000;">
+            <img id="cropImage" src="" style="display:block; max-width:100%;">
+        </div>
+        <div style="display:flex; gap:10px; justify-content:flex-end;">
+            <button onclick="closeCropModal()" style="background:#374151; border:none; color:white; padding:8px 18px; border-radius:8px; cursor:pointer;">Cancel</button>
+            <button onclick="applyCrop()" class="btn-primary" style="padding:8px 18px;"><i class="fa-solid fa-check"></i> Crop & Use</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+<script>
+let cropper = null;
+
+document.getElementById('dpFileInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+        const img = document.getElementById('cropImage');
+        img.src = ev.target.result;
+        document.getElementById('cropModal').style.display = 'flex';
+        if (cropper) { cropper.destroy(); }
+        cropper = new Cropper(img, {
+            aspectRatio: 1,
+            viewMode: 1,
+            autoCropArea: 0.9,
+            movable: true,
+            zoomable: true,
+            rotatable: false,
+        });
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+});
+
+function closeCropModal() {
+    document.getElementById('cropModal').style.display = 'none';
+    if (cropper) { cropper.destroy(); cropper = null; }
+}
+
+function applyCrop() {
+    if (!cropper) return;
+    cropper.getCroppedCanvas({ width: 400, height: 400 }).toBlob(function(blob) {
+        const file = new File([blob], 'profile.jpg', { type: 'image/jpeg' });
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        document.getElementById('dpCroppedInput').files = dt.files;
+        // Update preview
+        document.getElementById('dpPreview').src = URL.createObjectURL(blob);
+        closeCropModal();
+    }, 'image/jpeg', 0.92);
+}
+</script>
+{% endblock %}

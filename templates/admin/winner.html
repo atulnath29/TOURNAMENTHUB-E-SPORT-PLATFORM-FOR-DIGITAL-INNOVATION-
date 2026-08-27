@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-container" style="max-width: 900px; padding: 20px; animation: fadeIn 0.6s ease-out;">
+    
+    <!-- Header -->
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:30px; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:15px;">
+        <div>
+            <h2 style="font-family:var(--font-heading); background:linear-gradient(45deg, #f97316, #ef4444); -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin:0; font-size:1.8rem;">
+                <i class="fa-solid fa-award"></i> Declare Tournament Results & End Event
+            </h2>
+            <p style="color:var(--text-muted); font-size:0.95rem; margin:5px 0 0;">Select an active tournament, compile player ranks & kills, and automatically calculate and award leaderboard points.</p>
+        </div>
+        <a href="{{ url_for('admin_home') }}" class="btn-primary" style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); color:white; border-radius:10px; transition:all 0.3s;" onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='rgba(255,255,255,0.05)'">
+            <i class="fa-solid fa-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+
+    <!-- Main Card Form -->
+    <div class="card" style="background:rgba(22, 27, 34, 0.85); border:1px solid rgba(255,255,255,0.05); border-radius:15px; padding:30px; box-shadow:0 8px 32px rgba(0,0,0,0.3); max-width:800px; margin:0 auto;">
+        <h3 style="font-family:var(--font-heading); color:white; font-size:1.3rem; margin-bottom:25px; text-align:center; display:flex; align-items:center; justify-content:center; gap:8px;">
+            <i class="fa-solid fa-trophy" style="color:gold;"></i> Results Compilation Console
+        </h3>
+
+        {% if tournaments %}
+        <form action="{{ url_for('admin_winner') }}" method="POST" style="display:flex; flex-direction:column; gap:22px;">
+            
+            <!-- Tournament Dropdown -->
+            <div class="input-group">
+                <label style="display:block; font-size:0.85rem; color:var(--text-muted); margin-bottom:8px; font-weight:600;">1. Select Active Tournament</label>
+                <div style="background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:2px;">
+                    <select id="tournament_select" name="tournament_id" required onchange="renderPlayersList()" style="width:100%; padding:12px; background:none; border:none; color:white; outline:none; font-family:inherit; cursor:pointer; font-size:0.95rem;">
+                        <option value="" style="background:#161b22;">-- Choose Tournament --</option>
+                        {% for t in tournaments %}
+                        <option value="{{ t.id }}" style="background:#161b22;">{{ t.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Dynamic Players Results Section -->
+            <div id="players_results_section" style="display:none;">
+                <label style="display:block; font-size:0.85rem; color:var(--text-muted); margin-bottom:12px; font-weight:600;">2. Enter Player Rankings & Performance (Ranks will trigger automatic points calculated by the points table)</label>
+                
+                <div style="overflow-x:auto; background:rgba(0,0,0,0.15); border:1px solid rgba(255,255,255,0.05); border-radius:8px; padding:15px;">
+                    <table style="width:100%; text-align:left; border-collapse:collapse; font-size:0.9rem;">
+                        <thead>
+                            <tr style="border-bottom:1px solid rgba(255,255,255,0.1); color:var(--text-muted);">
+                                <th style="padding:10px;">Player</th>
+                                <th style="padding:10px; width:110px; text-align:center;">Final Rank</th>
+                                <th style="padding:10px; width:110px; text-align:center;">Total Kills</th>
+                            </tr>
+                        </thead>
+                        <tbody id="players_list_tbody">
+                            <!-- Dynamic Rows Go Here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="no_players_warning" style="display:none; color:var(--accent-red); text-align:center; padding:20px; font-size:0.9rem; font-weight:600; background:rgba(239,68,68,0.05); border:1px solid rgba(239,68,68,0.15); border-radius:8px;">
+                <i class="fa-solid fa-triangle-exclamation"></i> Warning: No paid/approved players are registered for this tournament yet! You can only end tournaments that have verified participants.
+            </div>
+
+            <button type="submit" id="submit_btn" disabled class="btn-primary full-width" style="background:linear-gradient(45deg, #f59e0b, #d97706); border:none; padding:14px; border-radius:10px; font-weight:bold; color:white; cursor:pointer; font-family:inherit; font-size:1rem; transition:transform 0.2s; box-shadow:0 4px 15px rgba(245,158,11,0.25); margin-top:10px; opacity:0.6;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'"><i class="fa-solid fa-trophy"></i> Compile Results & End Tournament</button>
+        </form>
+        {% else %}
+        <div style="text-align:center; padding:30px 0; color:var(--text-muted); opacity:0.6;">
+            <i class="fa-solid fa-trophy fa-3x" style="margin-bottom:15px; display:block; color:#f59e0b;"></i>
+            <p style="margin:0; font-size:1.05rem; font-weight:600;">No active tournaments are available at the moment.</p>
+            <p style="margin:5px 0 0; font-size:0.9rem;">Once you create a tournament and approved players enter, you can compile results and declare winners here!</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+// JSON encoded map of tournament_id to list of registered approved players
+const playersMap = {{ players_by_tournament|tojson|safe }};
+
+function renderPlayersList() {
+    const tSelect = document.getElementById('tournament_select');
+    const resultsSection = document.getElementById('players_results_section');
+    const warning = document.getElementById('no_players_warning');
+    const tbody = document.getElementById('players_list_tbody');
+    const submitBtn = document.getElementById('submit_btn');
+    
+    // Clear and hide elements initially
+    tbody.innerHTML = '';
+    resultsSection.style.display = 'none';
+    warning.style.display = 'none';
+    submitBtn.disabled = true;
+    submitBtn.style.opacity = '0.6';
+    
+    const tId = tSelect.value;
+    if (!tId) return;
+    
+    const players = playersMap[tId] || [];
+    if (players.length === 0) {
+        warning.style.display = 'block';
+        return;
+    }
+    
+    // Build rows
+    players.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.style.borderBottom = '1px solid rgba(255,255,255,0.04)';
+        
+        tr.innerHTML = `
+            <td style="padding:10px 5px;">
+                <strong style="color:white; display:block;">${p.username}</strong>
+                <span style="font-size:0.75rem; color:var(--text-muted);">${p.uid}</span>
+            </td>
+            <td style="padding:10px 5px; text-align:center;">
+                <div style="display:inline-flex; align-items:center; background:rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.1); border-radius:6px; padding:3px 6px; width:90px;">
+                    <input type="number" name="player_rank_${p.id}" placeholder="Rank" min="1" required style="background:none; border:none; color:white; width:100%; outline:none; text-align:center; font-weight:bold; font-family:inherit;">
+                </div>
+            </td>
+            <td style="padding:10px 5px; text-align:center;">
+                <div style="display:inline-flex; align-items:center; background:rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.1); border-radius:6px; padding:3px 6px; width:90px;">
+                    <input type="number" name="player_kills_${p.id}" value="0" placeholder="Kills" min="0" required style="background:none; border:none; color:white; width:100%; outline:none; text-align:center; font-weight:bold; font-family:inherit;">
+                </div>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+    
+    // Show results section and enable submit
+    resultsSection.style.display = 'block';
+    submitBtn.disabled = false;
+    submitBtn.style.opacity = '1';
+}
+</script>
+
+<style>
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,436 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-container" style="max-width:1200px; margin:0 auto; padding:20px;">
+    <h2 style="font-family:var(--font-heading); color:white; margin-bottom:20px; display:flex; align-items:center; gap:10px;">
+        <i class="fa-solid fa-trophy" style="color:var(--accent-orange);"></i> All Tournaments
+    </h2>
+    
+    <div class="filter-tabs" style="display:flex; gap:10px; margin-bottom:25px; overflow-x:auto; padding-bottom:5px;">
+        <a href="{{ url_for('tournaments') }}" class="btn-primary {% if not selected_game %}active-filter{% endif %}" style="background:#1f2937;">All Games</a>
+        {% for game in games %}
+        <a href="{{ url_for('tournaments', game_id=game.id) }}" class="btn-primary {% if selected_game == game.id %}active-filter{% endif %}" style="background:transparent; border:1px solid #374151;">{{ game.name }}</a>
+        {% endfor %}
+    </div>
+
+    <div class="grid-cards" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap:25px;">
+        {% for t in tournaments %}
+        <div class="card" style="background:rgba(22, 27, 34, 0.85); border:1px solid rgba(255,255,255,0.05); border-radius:15px; padding:20px; box-shadow:0 8px 32px rgba(0,0,0,0.3); display:flex; flex-direction:column; justify-content:space-between; transition:transform 0.3s;" class="user-tournament-card">
+            
+            <div>
+                <!-- Top Badge info -->
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <span style="background:rgba(249,115,22,0.15); color:#f97316; font-weight:bold; padding:4px 10px; border-radius:6px; font-size:0.75rem; display:flex; gap:5px; align-items:center; text-transform:uppercase;">
+                        <i class="fa-solid fa-gamepad"></i> {{ t.game_name }}
+                    </span>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <span style="background:rgba(139,92,246,0.15); color:#a78bfa; border:1px solid rgba(139,92,246,0.2); font-weight:bold; padding:3px 8px; border-radius:4px; font-size:0.75rem; text-transform:uppercase;">{{ t.type }}</span>
+                        <button onclick="shareTournament({{ t.id }}, this)" title="Share" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:0.95rem; padding:2px 5px; transition:color 0.3s;" onmouseover="this.style.color='white'" onmouseout="this.style.color='var(--text-muted)'">
+                            <i class="fa-solid fa-share-nodes"></i>
+                        </button>
+                        {% if current_user.role == 'owner' or (current_user.role == 'admin' and t.created_by == current_user.id) %}
+                        <button onclick="openEditModal(this)" 
+                                data-id="{{ t.id }}" 
+                                data-name="{{ t.name }}" 
+                                data-game-id="{{ t.game_id }}" 
+                                data-type="{{ t.type }}" 
+                                data-entry-fee="{{ t.entry_fee }}" 
+                                data-prize-pool="{{ t.prize_pool }}" 
+                                data-max-slots="{{ t.max_slots }}" 
+                                data-start-time="{{ t.start_time }}" 
+                                data-rules="{{ t.rules or '' }}" 
+                                data-point-table='{{ t.point_table or "{}" }}' 
+                                data-per-kill-points="{{ t.per_kill_points or 0 }}"
+                                title="Edit Tournament" style="background:none; border:none; color:var(--accent-green); cursor:pointer; font-size:0.95rem; padding:2px 5px; transition:color 0.3s;" onmouseover="this.style.color='white'" onmouseout="this.style.color='var(--accent-green)'">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <h3 style="font-family:var(--font-heading); color:white; font-size:1.25rem; margin-bottom:8px;">{{ t.name }}</h3>
+                
+                <!-- LIVE TIMER COUNTDOWN SECTION -->
+                <div style="background:rgba(0,0,0,0.15); padding:10px; border-radius:8px; margin:5px 0 15px; display:flex; align-items:center; justify-content:center; min-height:55px;">
+                    <div class="tournament-countdown" data-start-time="{{ t.start_time }}" data-status="{{ t.status }}" data-id="{{ t.id }}"></div>
+                </div>
+                
+                <!-- Fee & Prize Table -->
+                <div style="display:flex; justify-content:space-between; margin:15px 0; background:rgba(0,0,0,0.2); padding:12px; border-radius:8px; border:1px solid rgba(255,255,255,0.03);">
+                    <div style="text-align:center; flex:1;">
+                        <span style="display:block; font-size:0.7rem; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Entry Fee</span>
+                        <strong style="color:var(--accent-green); font-size:1.1rem;">₹{{ t.entry_fee }}</strong>
+                    </div>
+                    <div style="width:1px; background:rgba(255,255,255,0.08); margin:0 10px;"></div>
+                    <div style="text-align:center; flex:1;">
+                        <span style="display:block; font-size:0.7rem; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Prize Pool</span>
+                        <strong style="color:gold; font-size:1.1rem;">₹{{ t.prize_pool }}</strong>
+                    </div>
+                </div>
+
+                <!-- Progress Bar Slots -->
+                <div style="margin-bottom:20px;">
+                    <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:6px; color:var(--text-muted);">
+                        <span>Registrations</span>
+                        <span style="color:white; font-weight:bold;">{{ t.filled_slots }}/{{ t.max_slots }} Slots</span>
+                    </div>
+                    <div style="width:100%; height:6px; background:#1e293b; border-radius:3px; overflow:hidden;">
+                        <div style="width:{% if t.max_slots > 0 %}{{ (t.filled_slots / t.max_slots) * 100 }}{% else %}0{% endif %}%; height:100%; background:linear-gradient(90deg, #f97316, #ef4444); border-radius:3px;"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- CTAs -->
+            <div>
+                {% if t.id in user_payments %}
+                    {% if user_payments[t.id] == 'pending' %}
+                        <button class="btn-primary full-width" style="background:#eab308; color:black; font-weight:bold; cursor:not-allowed;" disabled><i class="fa-solid fa-hourglass-half"></i> Approval Pending</button>
+                    {% elif user_payments[t.id] == 'approved' %}
+                        <button class="btn-primary full-width" style="background:var(--accent-green); font-weight:bold;" onclick="openRoomModal('{{ t.room_id or 'TBD' }}', '{{ t.room_password or 'TBD' }}')"><i class="fa-solid fa-key"></i> View Room Details</button>
+                    {% else %}
+                        <button class="btn-primary full-width" style="background:var(--accent-red); font-weight:bold; cursor:not-allowed;" disabled><i class="fa-solid fa-circle-xmark"></i> Registration Rejected</button>
+                    {% endif %}
+                {% else %}
+                    <button class="btn-primary full-width" style="font-weight:bold;" onclick="openJoinModal({{ t.id }}, '{{ t.qr_code_image }}', {{ t.entry_fee }})"><i class="fa-solid fa-right-to-bracket"></i> Quick Join Event</button>
+                {% endif %}
+            </div>
+            
+        </div>
+        {% else %}
+        <div style="grid-column: span 3; text-align:center; padding:40px 0; color:var(--text-muted);">
+            <i class="fa-solid fa-trophy fa-3x" style="margin-bottom:15px; opacity:0.3;"></i>
+            <p style="margin:0;">No tournaments listed for this game category.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Join Tournament Modal -->
+<div id="joinModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:1000; align-items:center; justify-content:center; animation: fadeIn 0.3s ease;">
+    <div class="card" style="width:90%; max-width:400px; position:relative; background:var(--bg-card); border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:25px; animation: modalPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);">
+        <button onclick="document.getElementById('joinModal').style.display='none'" style="position:absolute; top:15px; right:20px; background:none; border:none; color:white; font-size:1.3rem; cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+        
+        <h3 style="margin-bottom:15px; text-align:center; font-family:var(--font-heading); color:white;"><i class="fa-solid fa-circle-play" style="color:var(--accent-orange);"></i> Register Now</h3>
+        
+        <div style="text-align:center; margin-bottom:20px;">
+            <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:12px;">Scan the QR code below to pay <strong id="modalFee" style="color:var(--accent-green); font-size:1.15rem;"></strong></p>
+            <div style="width:200px; height:200px; margin:0 auto; background:white; padding:8px; border-radius:10px; box-shadow:0 5px 15px rgba(0,0,0,0.2);">
+                <img id="modalQR" src="" style="width:100%; height:100%; object-fit:contain;">
+            </div>
+        </div>
+        
+        <form id="joinForm" action="" method="POST" enctype="multipart/form-data" style="display:flex; flex-direction:column; gap:15px;">
+            <div class="input-group">
+                <label style="display:block; margin-bottom:6px; color:var(--text-muted); font-size:0.85rem;"><i class="fa-solid fa-image"></i> Upload Screenshot Receipt</label>
+                <input type="file" name="screenshot" accept="image/*" style="background:transparent; border:1px dashed rgba(255,255,255,0.15); border-radius:6px; padding:10px; width:100%; color:white;" required>
+            </div>
+            <button type="submit" class="btn-primary full-width" style="font-weight:bold; background:linear-gradient(45deg, #f97316, #ef4444); border:none; padding:12px; border-radius:8px; cursor:pointer;"><i class="fa-solid fa-upload"></i> Upload & Join</button>
+        </form>
+    </div>
+</div>
+
+<!-- Room Details Modal -->
+<div id="roomModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:1000; align-items:center; justify-content:center; animation: fadeIn 0.3s ease;">
+    <div class="card" style="width:90%; max-width:400px; position:relative; background:var(--bg-card); border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:25px; text-align:center; animation: modalPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);">
+        <button onclick="document.getElementById('roomModal').style.display='none'" style="position:absolute; top:15px; right:20px; background:none; border:none; color:white; font-size:1.3rem; cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+        
+        <h3 style="margin-bottom:15px; color:var(--accent-green); font-family:var(--font-heading); display:flex; align-items:center; justify-content:center; gap:8px;"><i class="fa-solid fa-key"></i> Lobby Credentials</h3>
+        <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:20px;">Credentials unlocked! Copy and paste these to join the custom match lobby.</p>
+        
+        <div style="background:rgba(0,0,0,0.2); padding:15px; border-radius:8px; margin-bottom:10px; border:1px solid rgba(255,255,255,0.05);">
+            <span style="display:block; font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; margin-bottom:5px; font-weight:700;">Lobby Room ID</span>
+            <strong id="modalRoomId" style="font-size:1.3rem; color:white; user-select:all; cursor:copy; font-family:'Orbitron', sans-serif;"></strong>
+        </div>
+        
+        <div style="background:rgba(0,0,0,0.2); padding:15px; border-radius:8px; border:1px solid rgba(255,255,255,0.05);">
+            <span style="display:block; font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; margin-bottom:5px; font-weight:700;">Room Password</span>
+            <strong id="modalRoomPass" style="font-size:1.3rem; color:white; user-select:all; cursor:copy; font-family:'Orbitron', sans-serif;"></strong>
+        </div>
+    </div>
+</div>
+
+{% if current_user.role in ['admin', 'owner'] %}
+<!-- Edit Tournament Modal -->
+<div id="editTournamentModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:99999; align-items:center; justify-content:center; animation: modalBgFade 0.3s ease;">
+    <div class="card" style="width:95%; max-width:540px; background:var(--bg-card); border:1px solid rgba(255,255,255,0.15); border-radius:15px; padding:25px; position:relative; overflow-y:auto; max-height:90vh; animation: modalPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);">
+        
+        <button onclick="closeEditModal()" style="position:absolute; top:15px; right:20px; background:none; border:none; color:white; font-size:1.3rem; cursor:pointer; transition:color 0.2s;" onmouseover="this.style.color='var(--accent-red)'" onmouseout="this.style.color='white'"><i class="fa-solid fa-xmark"></i></button>
+        
+        <h3 style="font-family:var(--font-heading); color:white; font-size:1.3rem; margin-bottom:15px; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:10px; display:flex; align-items:center; gap:8px;">
+            <i class="fa-solid fa-pen-to-square" style="color:var(--accent-green);"></i> Edit Tournament Details
+        </h3>
+        
+        <form id="editTournamentForm" action="" method="POST" enctype="multipart/form-data" style="display:flex; flex-direction:column; gap:12px;">
+            <!-- Redirect back to tournaments page on success -->
+            <input type="hidden" name="redirect_to" value="tournaments">
+
+            <div class="input-group" style="background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:10px; display:flex; align-items:center; gap:10px;">
+                <i class="fa-solid fa-font" style="color:var(--text-muted);"></i>
+                <input type="text" id="edit_name" name="name" placeholder="Tournament Name" required style="background:none; border:none; color:white; width:100%; outline:none; font-family:inherit;">
+            </div>
+            
+            <div class="input-group" style="background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:2px; display:flex; align-items:center;">
+                <select id="edit_game_id" name="game_id" required onchange="applyGameDefaults(this.value)" style="width:100%; padding:10px; background:none; border:none; color:white; border-radius:8px; outline:none; font-family:inherit;">
+                    {% for game in games %}
+                    <option value="{{ game.id }}" style="background:#161b22;">{{ game.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="input-group" style="background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:2px; display:flex; align-items:center;">
+                <select id="edit_type" name="type" required style="width:100%; padding:10px; background:none; border:none; color:white; border-radius:8px; outline:none; font-family:inherit;">
+                    <option value="solo" style="background:#161b22;">Solo</option>
+                    <option value="duo" style="background:#161b22;">Duo</option>
+                    <option value="squad" style="background:#161b22;">Squad</option>
+                </select>
+            </div>
+            
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+                <div class="input-group" style="background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:10px; display:flex; align-items:center; gap:5px;">
+                    <span style="color:var(--text-muted); font-size:0.85rem;">Entry ₹</span>
+                    <input type="number" id="edit_entry_fee" name="entry_fee" placeholder="Fee" required style="background:none; border:none; color:white; width:100%; outline:none; font-family:inherit;">
+                </div>
+                <div class="input-group" style="background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:10px; display:flex; align-items:center; gap:5px;">
+                    <span style="color:var(--text-muted); font-size:0.85rem;">Prize ₹</span>
+                    <input type="number" id="edit_prize_pool" name="prize_pool" placeholder="Prize" required style="background:none; border:none; color:white; width:100%; outline:none; font-family:inherit;">
+                </div>
+            </div>
+            
+            <div class="input-group" style="background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:10px; display:flex; align-items:center; gap:10px;">
+                <i class="fa-solid fa-users" style="color:var(--text-muted);"></i>
+                <input type="number" id="edit_max_slots" name="max_slots" placeholder="Max Slots" required style="background:none; border:none; color:white; width:100%; outline:none; font-family:inherit;">
+            </div>
+            
+            <div class="input-group" style="background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:10px;">
+                <label style="display:block; font-size:0.75rem; color:var(--text-muted); margin-bottom:5px;">Start Date & Time</label>
+                <input type="datetime-local" id="edit_start_time" name="start_time" required style="background:none; border:none; color:white; width:100%; outline:none; font-family:inherit;">
+            </div>
+
+            <!-- Edit Point Table Configurer -->
+            <div style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); border-radius:8px; padding:12px;">
+                <label style="display:block; margin-bottom:8px; font-weight:bold; color:var(--accent-orange); font-size:0.85rem;"><i class="fa-solid fa-list-ol"></i> Points Table & Per Kill Bonus</label>
+                
+                <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.2); border:1px solid rgba(255,255,255,0.08); border-radius:6px; padding:6px 10px; margin-bottom:12px;">
+                    <span style="font-size:0.8rem; color:var(--text-muted);">Points Per Kill:</span>
+                    <input type="number" id="edit_per_kill_points" name="per_kill_points" value="1" style="width:50px; background:none; border:none; color:white; outline:none; font-weight:bold; font-family:inherit; text-align:center;">
+                </div>
+                
+                <span style="font-size:0.75rem; color:var(--text-muted); display:block; margin-bottom:6px;">Rank Point Allocations (1st to 12th):</span>
+                <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:6px;">
+                    {% for r in range(1, 13) %}
+                    <div style="text-align:center; background:rgba(0,0,0,0.15); padding:4px; border:1px solid rgba(255,255,255,0.05); border-radius:4px;">
+                        <span style="font-size:0.65rem; color:var(--text-muted); display:block;">#{{ r }}</span>
+                        <input type="number" id="edit_rank_{{ r }}" name="rank_{{ r }}" value="0" style="width:100%; background:none; border:none; color:white; text-align:center; outline:none; font-size:0.8rem; font-weight:bold;">
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="input-group" style="background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:10px;">
+                <label style="display:block; font-size:0.75rem; color:var(--text-muted); margin-bottom:5px;">Description / Roles / Rules</label>
+                <textarea id="edit_rules" name="rules" placeholder="Enter rules, description or notes..." rows="3" style="background:none; border:none; color:white; width:100%; outline:none; font-family:inherit; resize:vertical; font-size:0.9rem;"></textarea>
+            </div>
+            
+            <div class="input-group" style="background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:10px;">
+                <label style="display:block; margin-bottom:5px; color:var(--text-muted); font-size:0.85rem;"><i class="fa-solid fa-qrcode"></i> Update Payment QR Code (Optional)</label>
+                <input type="file" name="qr_code" accept="image/*" style="background:transparent; border:1px dashed rgba(255,255,255,0.15); border-radius:6px; padding:8px; width:100%; font-size:0.8rem; color:white; cursor:pointer;">
+            </div>
+            
+            <div style="display:flex; gap:15px; margin-top:10px;">
+                <button type="button" onclick="closeEditModal()" class="btn-primary" style="flex:1; background:#374151; border:none; padding:12px; border-radius:8px; color:white; cursor:pointer; font-family:inherit; font-weight:600;">Cancel</button>
+                <button type="submit" class="btn-primary" style="flex:1.5; background:linear-gradient(45deg, #10b981, #059669); border:none; padding:12px; border-radius:8px; color:white; cursor:pointer; font-family:inherit; font-weight:700;"><i class="fa-solid fa-circle-check"></i> Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<script>
+// Game default point systems mapping
+const gameDefaults = {
+    "free fire": {
+        perKill: 1,
+        ranks: { 1:12, 2:9, 3:8, 4:7, 5:6, 6:5, 7:4, 8:3, 9:2, 10:1, 11:0, 12:0 }
+    },
+    "bgmi": {
+        perKill: 2,
+        ranks: { 1:15, 2:12, 3:10, 4:8, 5:6, 6:4, 7:2, 8:1, 9:1, 10:1, 11:0, 12:0 }
+    },
+    "cod": {
+        perKill: 3,
+        ranks: { 1:20, 2:15, 3:12, 4:10, 5:8, 6:6, 7:4, 8:3, 9:2, 10:1, 11:0, 12:0 }
+    }
+};
+
+// Retrieve actual Game Name mapping from elements
+const gamesMapping = {};
+{% for game in games %}
+gamesMapping["{{ game.id }}"] = "{{ game.name }}".toLowerCase();
+{% endfor %}
+
+function applyGameDefaults(gameId) {
+    const gameName = gamesMapping[gameId] || "";
+    let system = null;
+    if (gameName.includes("free fire")) system = gameDefaults["free fire"];
+    else if (gameName.includes("bgmi") || gameName.includes("battlegrounds")) system = gameDefaults["bgmi"];
+    else if (gameName.includes("cod") || gameName.includes("call of duty")) system = gameDefaults["cod"];
+    
+    if (system) {
+        document.getElementById('edit_per_kill_points').value = system.perKill;
+        for (let r = 1; r <= 12; r++) {
+            document.getElementById('edit_rank_' + r).value = system.ranks[r];
+        }
+    }
+}
+
+function shareTournament(tId, btn) {
+    const shareUrl = window.location.origin + "/tournaments?id=" + tId;
+    navigator.clipboard.writeText(shareUrl).then(() => {
+        const originalIcon = btn.innerHTML;
+        btn.innerHTML = '<i class="fa-solid fa-circle-check" style="color:var(--accent-green);"></i>';
+        setTimeout(() => { btn.innerHTML = originalIcon; }, 1500);
+    }).catch(err => {
+        console.error("Failed to copy share link: ", err);
+    });
+}
+
+function openJoinModal(tId, qrImg, entryFee) {
+    document.getElementById('modalFee').textContent = "₹" + entryFee;
+    document.getElementById('modalQR').src = "/uploads/" + qrImg;
+    document.getElementById('joinForm').action = "/tournaments/join/" + tId;
+    document.getElementById('joinModal').style.display = 'flex';
+}
+
+function openRoomModal(roomId, roomPass) {
+    document.getElementById('modalRoomId').textContent = roomId;
+    document.getElementById('modalRoomPass').textContent = roomPass;
+    document.getElementById('roomModal').style.display = 'flex';
+}
+
+{% if current_user.role in ['admin', 'owner'] %}
+function openEditModal(btn) {
+    const id = btn.getAttribute('data-id');
+    const name = btn.getAttribute('data-name');
+    const gameId = btn.getAttribute('data-game-id');
+    const type = btn.getAttribute('data-type');
+    const entryFee = btn.getAttribute('data-entry-fee');
+    const prizePool = btn.getAttribute('data-prize-pool');
+    const maxSlots = btn.getAttribute('data-max-slots');
+    const startTimeStr = btn.getAttribute('data-start-time');
+    const rules = btn.getAttribute('data-rules');
+    const pointTableStr = btn.getAttribute('data-point-table');
+    const perKillPoints = btn.getAttribute('data-per-kill-points');
+
+    document.getElementById('editTournamentForm').action = "/admin/tournaments/edit/" + id;
+    document.getElementById('edit_name').value = name;
+    document.getElementById('edit_game_id').value = gameId;
+    document.getElementById('edit_type').value = type;
+    document.getElementById('edit_entry_fee').value = parseInt(entryFee);
+    document.getElementById('edit_prize_pool').value = parseInt(prizePool);
+    document.getElementById('edit_max_slots').value = maxSlots;
+    
+    if (startTimeStr) {
+        try {
+            let d = new Date(startTimeStr);
+            if (!isNaN(d.getTime())) {
+                let year = d.getFullYear();
+                let month = String(d.getMonth() + 1).padStart(2, '0');
+                let day = String(d.getDate()).padStart(2, '0');
+                let hours = String(d.getHours()).padStart(2, '0');
+                let minutes = String(d.getMinutes()).padStart(2, '0');
+                document.getElementById('edit_start_time').value = `${year}-${month}-${day}T${hours}:${minutes}`;
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+    
+    document.getElementById('edit_rules').value = rules || '';
+    
+    document.getElementById('edit_per_kill_points').value = perKillPoints || 0;
+    let pt = {};
+    if (pointTableStr) {
+        try { pt = JSON.parse(pointTableStr); } catch (e) { console.error(e); }
+    }
+    for (let r = 1; r <= 12; r++) {
+        document.getElementById('edit_rank_' + r).value = pt[r] !== undefined ? pt[r] : 0;
+    }
+    
+    const modal = document.getElementById('editTournamentModal');
+    modal.style.display = 'flex';
+}
+
+function closeEditModal() {
+    document.getElementById('editTournamentModal').style.display = 'none';
+}
+{% endif %}
+
+// Live Countdown Timer Logic
+function updateCountdowns() {
+    const elements = document.querySelectorAll('.tournament-countdown');
+    elements.forEach(el => {
+        const startTimeStr = el.getAttribute('data-start-time');
+        const status = el.getAttribute('data-status');
+        const tId = el.getAttribute('data-id');
+        
+        if (status === 'ended') {
+            el.innerHTML = `<span style="color:var(--accent-green); font-weight:bold; font-size:0.85rem;"><i class="fa-solid fa-circle-check"></i> Ended ✅</span>`;
+            return;
+        }
+        
+        const startTime = new Date(startTimeStr).getTime();
+        const now = new Date().getTime();
+        const diff = startTime - now;
+        
+        if (diff <= 0) {
+            el.innerHTML = `<span style="color:var(--accent-red); font-weight:bold; font-size:0.85rem; animation: pulse 1s infinite;"><i class="fa-solid fa-circle"></i> Live 🔴</span>`;
+            return;
+        }
+        
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+        
+        el.innerHTML = `
+            <div style="font-size:0.65rem; color:var(--text-muted); text-transform:uppercase; margin-bottom:2px; font-weight:700;"><i class="fa-regular fa-clock"></i> Starts In</div>
+            <div style="display:flex; gap:4px; align-items:center; font-family:'Orbitron', sans-serif; font-size:0.85rem;">
+                <span style="color:white; font-weight:bold;">${days}d</span>
+                <span style="color:var(--text-muted);">:</span>
+                <span style="color:white; font-weight:bold;">${hours}h</span>
+                <span style="color:var(--text-muted);">:</span>
+                <span style="color:white; font-weight:bold;">${minutes}m</span>
+                <span style="color:var(--text-muted);">:</span>
+                <span style="color:#ef4444; font-weight:bold;">${seconds}s</span>
+            </div>
+        `;
+    });
+}
+setInterval(updateCountdowns, 1000);
+document.addEventListener('DOMContentLoaded', updateCountdowns);
+</script>
+
+<style>
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes modalBgFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@keyframes modalPop {
+    from { transform: scale(0.9); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+@keyframes pulse {
+    0% { opacity: 0.6; }
+    50% { opacity: 1; }
+    100% { opacity: 0.6; }
+}
+.user-tournament-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(249,115,22,0.2) !important;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div style="display:flex; align-items:center; gap:20px; margin-bottom:30px;">
+        <div style="width:100px; height:100px; background:#333; border-radius:10px; display:flex; align-items:center; justify-content:center;">
+             {% if game.icon_emoji %}
+                <img src="{{ url_for('static', filename='uploads/' + game.icon_emoji) }}" style="width:100%; height:100%; object-fit:cover; border-radius:10px;">
+             {% else %}
+                <i class="fa-solid fa-gamepad fa-3x"></i>
+             {% endif %}
+        </div>
+        <div>
+            <h1 style="margin:0;">{{ game.name }}</h1>
+            <p style="color:var(--text-muted); margin-top:5px;">{{ game.description }}</p>
+        </div>
+    </div>
+
+    <div class="mode-tabs" style="margin-bottom:20px; border-bottom: 1px solid #333;">
+        <button class="auth-tab active">All Modes</button>
+        <button class="auth-tab">Solo</button>
+        <button class="auth-tab">Duo</button>
+        <button class="auth-tab">Squad</button>
+    </div>
+
+    <div class="grid-cards">
+        {% for t in tournaments %}
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                <span style="background:var(--accent-purple); padding:2px 8px; border-radius:4px; font-size:0.8rem;">{{ t.type|capitalize }}</span>
+                {% if t.status == 'live' %}
+                <span style="color:var(--accent-red); font-weight:bold; font-size:0.8rem;">● LIVE</span>
+                {% endif %}
+            </div>
+            <h3 style="margin-bottom:10px;">{{ t.name }}</h3>
+            <p style="font-size:0.9rem; margin:5px 0;"><i class="fa-solid fa-clock"></i> {{ t.start_time }}</p>
+            <div style="display:flex; justify-content:space-between; margin:15px 0;">
+                <div>
+                    <span style="display:block; font-size:0.8rem; color:var(--text-muted);">Entry Fee</span>
+                    <strong>₹{{ t.entry_fee }}</strong>
+                </div>
+                <div>
+                    <span style="display:block; font-size:0.8rem; color:var(--text-muted);">Prize Pool</span>
+                    <strong style="color:gold;">₹{{ t.prize_pool }}</strong>
+                </div>
+            </div>
+            <div style="margin-bottom:15px;">
+                <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:5px;">
+                    <span>Slots</span>
+                    <span>{{ t.filled_slots }}/{{ t.max_slots }}</span>
+                </div>
+                <div style="width:100%; height:6px; background:#333; border-radius:3px; overflow:hidden;">
+                    <div style="width:{% if t.max_slots > 0 %}{{ (t.filled_slots / t.max_slots) * 100 }}{% else %}0{% endif %}%; height:100%; background:var(--accent-green);"></div>
+                </div>
+            </div>
+            <button class="btn-primary full-width" onclick="openJoinModal({{ t.id }})">Join Now</button>
+        </div>
+        {% else %}
+        <p>No tournaments available for this game right now.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Modal logic placeholder for JS later -->
+{% endblock %}

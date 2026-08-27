@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block body_class %}auth-page-body{% endblock %}
+
+{% block content %}
+<div class="auth-bg-animation">
+    <div class="auth-blob blob-1"></div>
+    <div class="auth-blob blob-2"></div>
+    <div class="auth-blob blob-3"></div>
+    <div class="auth-wave-overlay"></div>
+</div>
+
+<div class="auth-container-glass">
+    <div class="auth-logo-section">
+        <img src="{{ url_for('static', filename=logo_path) }}" alt="Logo" class="auth-image-logo">
+    </div>
+    
+    <!-- Login Form -->
+    <form id="loginForm" class="auth-form-glass active" action="{{ url_for('login') }}" method="POST">
+        <h2 class="auth-title">Welcome Back</h2>
+        
+        <div class="glass-input-group">
+            <label>Email address</label>
+            <input type="text" name="login_id" placeholder="Enter your email or username" required>
+        </div>
+        
+        <div class="glass-input-group">
+            <label>Password</label>
+            <div class="password-container">
+                <input type="password" id="loginPassword" name="password" placeholder="Enter your password" required>
+                <span class="toggle-password" onclick="togglePassword('loginPassword', this)">👁️</span>
+            </div>
+        </div>
+        
+        <div class="glass-form-options">
+            <a href="#" class="forgot-link">Forget Password ?</a>
+        </div>
+        
+        <button type="submit" class="glass-btn">Login</button>
+        
+        <div class="glass-toggle">
+            Are You New Member ? <span class="toggle-link" onclick="showForm('register')">Sign UP</span>
+        </div>
+    </form>
+    
+    <!-- Register Form -->
+    <form id="registerForm" class="auth-form-glass" action="{{ url_for('register') }}" method="POST">
+        <h2 class="auth-title">Create Account</h2>
+        
+        <div class="input-grid">
+            <div class="glass-input-group">
+                <label>Username</label>
+                <input type="text" name="username" placeholder="Choose a username" required>
+            </div>
+
+            <div class="glass-input-group">
+                <label>Email address</label>
+                <input type="email" name="email" placeholder="Enter your email" required>
+            </div>
+            
+            <div class="glass-input-group">
+                <label>Password</label>
+                <div class="password-container">
+                    <input type="password" id="regPassword" name="password" placeholder="Create a password" required>
+                    <span class="toggle-password" onclick="togglePassword('regPassword', this)">👁️</span>
+                </div>
+            </div>
+            
+            <div class="glass-input-group">
+                <label>Confirm Password</label>
+                <div class="password-container">
+                    <input type="password" id="regConfirmPassword" name="confirm_password" placeholder="Confirm your password" required>
+                    <span class="toggle-password" onclick="togglePassword('regConfirmPassword', this)">👁️</span>
+                </div>
+            </div>
+        </div>
+        
+        <button type="submit" class="glass-btn">Register</button>
+        
+        <div class="glass-toggle">
+            Already have an account? <span class="toggle-link" onclick="showForm('login')">Log IN</span>
+        </div>
+    </form>
+</div>
+
+<script>
+function showForm(formId) {
+    document.querySelectorAll('.auth-form-glass').forEach(f => f.classList.remove('active'));
+    document.getElementById(formId + 'Form').classList.add('active');
+}
+
+function togglePassword(inputId, icon) {
+    const input = document.getElementById(inputId);
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.innerText = '🙈';
+    } else {
+        input.type = 'password';
+        icon.innerText = '👁️';
+    }
+}
+</script>
+{% endblock %}

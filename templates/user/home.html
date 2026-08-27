@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-container">
+    {% if session.get('welcome_msg') %}
+    <div id="welcomePopup" class="welcome-popup">
+        <h2>Welcome, {{ current_user.username }}!</h2>
+    </div>
+    {% endif %}
+
+    <!-- Slider -->
+    <div class="slider-container">
+        {% if sliders %}
+            {% for slider in sliders %}
+            <div class="slide {% if loop.first %}active{% endif %}" style="background-image: url('{{ url_for('static', filename='uploads/' + slider.image_path) }}');">
+                <div class="slide-content">
+                    <h2>{{ slider.title }}</h2>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="slide active" style="background-color: #333; display:flex; align-items:center; justify-content:center;">
+                <h2>Level Up Your Game Championship</h2>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Live Tournaments -->
+    {% if live_tournaments %}
+    <div style="margin-bottom:25px;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+            <i class="fa-solid fa-cube" style="color:var(--accent-red);"></i>
+            <h3 style="margin:0;">LIVE TOURNAMENTS <span style="display:inline-block;width:10px;height:10px;background:var(--accent-red);border-radius:50%;animation:pulse-glow 1.5s infinite;"></span></h3>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+            {% for t in live_tournaments %}
+            <div class="card slide-in" style="display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <h4 style="margin:0;">{{ t.name }}</h4>
+                    <p style="color:var(--text-muted); font-size:0.9rem;">Prize Pool: ₹{{ t.prize_pool }} | LIVE | {{ t.filled_slots }}/{{ t.max_slots }} Players</p>
+                </div>
+                <a href="{{ url_for('tournament_detail', t_id=t.id) }}" class="btn-primary" style="padding:5px 15px;">View Match</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ===== 3-COLUMN LAYOUT ===== -->
+    <div style="display:flex; gap:20px; align-items:flex-start;">
+
+        <!-- COLUMN 1: Choose Your Game (2×2 grid) -->
+        <div style="width:300px; flex-shrink:0;">
+            <div class="card fade-in-up" style="background:rgba(17,24,39,0.8);">
+                <h3 style="margin:0 0 15px; font-size:1.05rem;"><i class="fa-solid fa-gamepad"></i> Choose Your Game</h3>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    {% for game in games %}
+                    <a href="{{ url_for('tournaments', game_id=game.id) }}" class="game-tile fade-in-up" style="display:block; background:#1f2937; border-radius:10px; padding:12px; text-align:center; text-decoration:none; color:inherit; border:1px solid rgba(255,255,255,0.05); transition:all 0.3s ease;">
+                        {% if game.icon_emoji %}
+                        <img src="{{ url_for('static', filename='uploads/' + game.icon_emoji) }}" alt="{{ game.name }}" style="width:100%; height:60px; object-fit:cover; border-radius:6px; margin-bottom:8px;">
+                        {% else %}
+                        <div style="width:100%; height:60px; background:#374151; border-radius:6px; margin-bottom:8px; display:flex; align-items:center; justify-content:center;">
+                            <i class="fa-solid fa-gamepad fa-2x" style="opacity:0.4;"></i>
+                        </div>
+                        {% endif %}
+                        <strong style="font-size:0.85rem; display:block;">{{ game.name }}</strong>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- COLUMN 2: Upcoming Matches -->
+        <div class="card fade-in-up" style="flex:1; background:rgba(17,24,39,0.8); min-width:0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                <h3 style="margin:0; font-size:1.05rem;"><i class="fa-regular fa-calendar"></i> Upcoming Matches</h3>
+                <i class="fa-solid fa-bolt" style="color:var(--accent-purple);"></i>
+            </div>
+
+            <div style="max-height:420px; overflow-y:auto; padding-right:5px;">
+                {% for match in upcoming %}
+                <div style="background:#1f2937; border-radius:10px; padding:14px; margin-bottom:10px; border:1px solid rgba(255,255,255,0.04);" class="slide-in">
+                    <h4 style="margin:0 0 6px; font-size:0.95rem;">{{ match.name }}</h4>
+                    <p style="font-size:0.8rem; color:var(--text-muted); margin:0 0 4px;">
+                        <i class="fa-solid fa-gamepad" style="font-size:0.7rem;"></i> {{ match.game_name }}
+                        &middot; {{ match.type|capitalize }}
+                        &middot; ₹{{ match.prize_pool }} Prize
+                    </p>
+                    
+                    <!-- LIVE TIMER COUNTDOWN SECTION -->
+                    <div style="background:rgba(0,0,0,0.15); padding:8px; border-radius:6px; margin:5px 0 10px; display:flex; align-items:center; justify-content:center; min-height:45px;">
+                        <div class="tournament-countdown" data-start-time="{{ match.start_time }}" data-status="{{ match.status }}" data-id="{{ match.id }}"></div>
+                    </div>
+                    
+                    <a href="{{ url_for('tournament_detail', t_id=match.id) }}" class="btn-primary" style="padding:5px 14px; font-size:0.8rem; display:inline-block;"><i class="fa-solid fa-circle-info"></i> View Details</a>
+                </div>
+                {% else %}
+                <div style="text-align:center; padding:30px 0; color:var(--text-muted); opacity:0.6;">
+                    <i class="fa-regular fa-calendar-xmark" style="font-size:2rem; display:block; margin-bottom:10px;"></i>
+                    No upcoming matches.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- COLUMN 3: Leaderboard -->
+        <div class="card fade-in-up" style="width:280px; flex-shrink:0; background:rgba(17,24,39,0.8);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h3 style="margin:0; font-size:1.05rem;"><i class="fa-solid fa-trophy" style="color:gold;"></i> Leaderboard</h3>
+            </div>
+
+            <!-- Game Filter -->
+            <div style="margin-bottom:12px;">
+                <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                    <a href="{{ url_for('user_home') }}" class="mini-tab {% if not selected_game %}active{% endif %}">All</a>
+                    {% for game in games %}
+                    <a href="{{ url_for('user_home', game_id=game.id) }}" class="mini-tab {% if selected_game == game.id %}active{% endif %}">{{ game.name }}</a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div style="max-height:350px; overflow-y:auto; padding-right:4px;">
+                {% for entry in leaderboard %}
+                <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 8px; margin-bottom:4px; background:{% if loop.index == 1 %}rgba(255,215,0,0.1){% elif loop.index == 2 %}rgba(192,192,192,0.08){% elif loop.index == 3 %}rgba(205,127,50,0.08){% else %}transparent{% endif %}; border-radius:8px;" class="slide-in">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <span style="width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:bold; font-size:0.75rem; background:{% if loop.index == 1 %}gold{% elif loop.index == 2 %}silver{% elif loop.index == 3 %}#cd7f32{% else %}#374151{% endif %}; color:{% if loop.index <= 3 %}#111{% else %}white{% endif %};">{{ loop.index }}</span>
+                        <a href="{{ url_for('public_profile', uid=entry.uid) }}" style="text-decoration:none; color:inherit; font-weight:600; font-size:0.9rem;">{{ entry.username }}</a>
+                    </div>
+                    <span style="color:var(--accent-green); font-weight:bold; font-size:0.85rem;">{{ entry.score }}pts</span>
+                </div>
+                {% else %}
+                <div style="text-align:center; padding:30px 0; color:var(--text-muted); opacity:0.6;">
+                    <i class="fa-solid fa-ranking-star" style="font-size:2rem; display:block; margin-bottom:10px;"></i>
+                    No leaderboard data yet.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+// Live Countdown Timer Logic
+function updateCountdowns() {
+    const elements = document.querySelectorAll('.tournament-countdown');
+    elements.forEach(el => {
+        const startTimeStr = el.getAttribute('data-start-time');
+        const status = el.getAttribute('data-status');
+        const tId = el.getAttribute('data-id');
+        
+        if (status === 'ended') {
+            el.innerHTML = `<span style="color:var(--accent-green); font-weight:bold; font-size:0.8rem;"><i class="fa-solid fa-circle-check"></i> Ended ✅</span>`;
+            return;
+        }
+        
+        const startTime = new Date(startTimeStr).getTime();
+        const now = new Date().getTime();
+        const diff = startTime - now;
+        
+        if (diff <= 0) {
+            el.innerHTML = `<span style="color:var(--accent-red); font-weight:bold; font-size:0.8rem; animation: pulse 1s infinite;"><i class="fa-solid fa-circle"></i> Live 🔴</span>`;
+            return;
+        }
+        
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+        
+        el.innerHTML = `
+            <div style="display:flex; gap:3px; align-items:center; font-family:'Orbitron', sans-serif; font-size:0.75rem;">
+                <span style="color:var(--text-muted); font-size:0.65rem; font-family:'Inter',sans-serif; margin-right:2px;"><i class="fa-regular fa-clock"></i> Starts in:</span>
+                <span style="color:white; font-weight:bold;">${days}d</span>
+                <span style="color:var(--text-muted);">:</span>
+                <span style="color:white; font-weight:bold;">${hours}h</span>
+                <span style="color:var(--text-muted);">:</span>
+                <span style="color:white; font-weight:bold;">${minutes}m</span>
+                <span style="color:var(--text-muted);">:</span>
+                <span style="color:#ef4444; font-weight:bold;">${seconds}s</span>
+            </div>
+        `;
+    });
+}
+setInterval(updateCountdowns, 1000);
+document.addEventListener('DOMContentLoaded', updateCountdowns);
+</script>
+
+<style>
+@keyframes pulse {
+    0% { opacity: 0.6; }
+    50% { opacity: 1; }
+    100% { opacity: 0.6; }
+}
+@keyframes pulse-glow {
+    0% { transform: scale(0.9); opacity: 0.7; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+    70% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    100% { transform: scale(0.9); opacity: 0.7; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+</style>
+{% endblock %}

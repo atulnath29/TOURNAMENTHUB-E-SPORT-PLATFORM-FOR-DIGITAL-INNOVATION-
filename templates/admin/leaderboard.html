@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-container" style="max-width: 1200px; padding: 20px; animation: fadeIn 0.6s ease-out;">
+    
+    <!-- Header -->
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:30px; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:15px;">
+        <div>
+            <h2 style="font-family:var(--font-heading); background:linear-gradient(45deg, #f97316, #ef4444); -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin:0; font-size:1.8rem;">
+                <i class="fa-solid fa-ranking-star"></i> Leaderboard Management
+            </h2>
+            <p style="color:var(--text-muted); font-size:0.95rem; margin:5px 0 0;">Update player rankings, adjust total leaderboard points, and verify current ladder positions.</p>
+        </div>
+        <a href="{{ url_for('admin_home') }}" class="btn-primary" style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); color:white; border-radius:10px; transition:all 0.3s;" onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='rgba(255,255,255,0.05)'">
+            <i class="fa-solid fa-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+
+    <!-- Layout: Two Columns (Update Score / Current Leaderboard) -->
+    <div style="display:grid; grid-template-columns: 360px 1fr; gap:30px; align-items:flex-start;">
+        
+        <!-- COLUMN 1: Score Update Form -->
+        <div class="card" style="background:rgba(22, 27, 34, 0.85); border:1px solid rgba(255,255,255,0.05); border-radius:15px; padding:25px; box-shadow:0 8px 32px rgba(0,0,0,0.3);">
+            <h3 style="font-family:var(--font-heading); color:white; font-size:1.2rem; margin-bottom:20px; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:10px;">
+                <i class="fa-solid fa-pen" style="color:#f97316;"></i> Update Leaderboard Points
+            </h3>
+            
+            <form action="{{ url_for('admin_leaderboard') }}" method="POST" style="display:flex; flex-direction:column; gap:18px;">
+                
+                <div class="input-group">
+                    <label style="display:block; font-size:0.85rem; color:var(--text-muted); margin-bottom:6px;">Select Game</label>
+                    <div style="background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:2px;">
+                        <select id="game_select" name="game_id" required style="width:100%; padding:10px; background:none; border:none; color:white; outline:none; font-family:inherit; cursor:pointer;">
+                            <option value="" style="background:#161b22;">-- Select Game --</option>
+                            {% for game in games %}
+                            <option value="{{ game.id }}" style="background:#161b22;">{{ game.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label style="display:block; font-size:0.85rem; color:var(--text-muted); margin-bottom:6px;">Select Player</label>
+                    <div style="background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:2px;">
+                        <select id="player_select" name="user_id" required style="width:100%; padding:10px; background:none; border:none; color:white; outline:none; font-family:inherit; cursor:pointer;">
+                            <option value="" style="background:#161b22;">-- Select Player --</option>
+                            {% for u in users %}
+                            <option value="{{ u.id }}" data-uid="{{ u.uid }}" style="background:#161b22;">{{ u.username }} ({{ u.uid }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label style="display:block; font-size:0.85rem; color:var(--text-muted); margin-bottom:6px;">Score / Points</label>
+                    <div style="background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:10px; display:flex; align-items:center; gap:8px;">
+                        <i class="fa-solid fa-star" style="color:var(--text-muted);"></i>
+                        <input type="number" id="score_input" name="score" placeholder="Enter Score Points" required style="background:none; border:none; color:white; width:100%; outline:none; font-family:inherit; font-weight:bold;">
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn-primary full-width" style="background:linear-gradient(45deg, #10b981, #059669); border:none; padding:12px; border-radius:8px; font-weight:bold; color:white; cursor:pointer; font-family:inherit; transition:transform 0.2s;"><i class="fa-solid fa-floppy-disk"></i> Save & Recalculate Ranks</button>
+            </form>
+        </div>
+
+        <!-- COLUMN 2: Current Leaderboard List -->
+        <div class="card" style="background:rgba(22, 27, 34, 0.85); border:1px solid rgba(255,255,255,0.05); border-radius:15px; padding:25px; box-shadow:0 8px 32px rgba(0,0,0,0.3);">
+            <h3 style="font-family:var(--font-heading); color:#10b981; font-size:1.2rem; margin-bottom:20px; border-bottom:1px solid rgba(255,255,255,0.05); padding-bottom:10px; display:flex; align-items:center; gap:8px;">
+                <i class="fa-solid fa-trophy"></i> Live Rankings Ladder ({{ entries|length }})
+            </h3>
+            
+            {% if entries %}
+            <div style="overflow-x:auto;">
+                <table style="width:100%; text-align:left; border-collapse:collapse; font-size:0.95rem;">
+                    <thead>
+                        <tr style="border-bottom:2px solid rgba(255,255,255,0.1); color:var(--text-muted);">
+                            <th style="padding:12px 10px; text-align:center;">Ladder Rank</th>
+                            <th style="padding:12px 10px;">Player</th>
+                            <th style="padding:12px 10px;">Game Platform</th>
+                            <th style="padding:12px 10px; text-align:right; padding-right:20px;">Score Points</th>
+                            <th style="padding:12px 10px; text-align:center;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in entries %}
+                        <tr style="border-bottom:1px solid rgba(255,255,255,0.04); transition:background 0.3s;" onmouseover="this.style.background='rgba(255,255,255,0.02)'" onmouseout="this.style.background='transparent'">
+                            <td style="padding:15px 10px; text-align:center;">
+                                {% if entry.rank_position == 1 %}
+                                <span style="background:linear-gradient(45deg, #f59e0b, #d97706); color:white; font-weight:900; font-family:var(--font-heading); font-size:0.85rem; padding:4px 10px; border-radius:20px; box-shadow:0 0 10px rgba(245,158,11,0.3);">1st Place</span>
+                                {% elif entry.rank_position == 2 %}
+                                <span style="background:linear-gradient(45deg, #9ca3af, #6b7280); color:white; font-weight:900; font-family:var(--font-heading); font-size:0.85rem; padding:4px 10px; border-radius:20px;">2nd Place</span>
+                                {% elif entry.rank_position == 3 %}
+                                <span style="background:linear-gradient(45deg, #b45309, #78350f); color:white; font-weight:900; font-family:var(--font-heading); font-size:0.85rem; padding:4px 10px; border-radius:20px;">3rd Place</span>
+                                {% else %}
+                                <span style="color:var(--text-muted); font-weight:bold; font-family:var(--font-heading);">#{{ entry.rank_position }}</span>
+                                {% endif %}
+                            </td>
+                            <td style="padding:15px 10px;">
+                                <a href="{{ url_for('public_profile', uid=entry.uid) }}" style="text-decoration:none; color:white; font-weight:bold; display:block;">{{ entry.username }}</a>
+                            </td>
+                            <td style="padding:15px 10px;">
+                                <span style="background:rgba(59,130,246,0.12); color:#3b82f6; font-size:0.8rem; font-weight:700; padding:3px 8px; border-radius:4px;">{{ entry.game_name }}</span>
+                            </td>
+                            <td style="padding:15px 10px; text-align:right; font-weight:bold; color:white; font-size:1.1rem; padding-right:20px;">{{ entry.score }} <span style="font-size:0.8rem; font-weight:normal; color:var(--text-muted);">pts</span></td>
+                            <td style="padding:15px 10px; text-align:center;">
+                                <div style="display:inline-flex; gap:8px; align-items:center;">
+                                    <button onclick="populateEdit('{{ entry.user_id }}', '{{ entry.game_id }}', '{{ entry.score }}')" class="btn-primary" style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); font-size:0.8rem; padding:4px 10px; border-radius:6px; cursor:pointer;" onmouseover="this.style.background='rgba(255,255,255,0.12)'" onmouseout="this.style.background='rgba(255,255,255,0.05)'">
+                                        <i class="fa-solid fa-pen"></i> Edit
+                                    </button>
+                                    <form action="{{ url_for('delete_leaderboard_entry', entry_id=entry.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to remove {{ entry.username }} from the leaderboard?');" style="display:inline-block; margin:0;">
+                                        <button type="submit" class="btn-primary" style="background:var(--accent-red); border:none; font-size:0.8rem; padding:4px 10px; border-radius:6px; cursor:pointer; color:white; display:inline-flex; align-items:center; gap:4px;">
+                                            <i class="fa-solid fa-trash-can"></i> Delete
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div style="text-align:center; padding:40px 0; color:var(--text-muted); opacity:0.6;">
+                <i class="fa-solid fa-ranking-star fa-3x" style="margin-bottom:15px; display:block;"></i>
+                <p style="margin:0;">No players have points on the leaderboard yet. Fill out the score updates to assign rankings!</p>
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+
+<script>
+function populateEdit(userId, gameId, score) {
+    document.getElementById('game_select').value = gameId;
+    document.getElementById('player_select').value = userId;
+    document.getElementById('score_input').value = score;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+
+<style>
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+</style>
+{% endblock %}

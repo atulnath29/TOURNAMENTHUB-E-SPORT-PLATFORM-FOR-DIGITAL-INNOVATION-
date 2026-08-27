@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+.plans-container {
+    max-width: 1000px;
+    margin: 40px auto;
+    padding: 0 20px;
+    text-align: center;
+}
+.plans-title {
+    font-size: 2.5rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #fff;
+    margin-bottom: 10px;
+    font-family: 'Rajdhani', sans-serif;
+    text-shadow: 0 0 10px rgba(0, 204, 255, 0.5);
+}
+.plans-subtitle {
+    color: var(--text-muted);
+    font-size: 1.1rem;
+    margin-bottom: 40px;
+}
+.cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 30px;
+    align-items: stretch;
+}
+.plan-card {
+    background: var(--bg-card);
+    border-radius: 16px;
+    padding: 30px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.3s, box-shadow 0.3s;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+.plan-card:hover {
+    transform: translateY(-8px);
+}
+.plan-badge {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+.plan-header {
+    margin-bottom: 20px;
+}
+.plan-name {
+    font-size: 1.6rem;
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: bold;
+    text-transform: uppercase;
+    margin: 10px 0;
+}
+.plan-price {
+    font-size: 2.2rem;
+    font-weight: 800;
+    margin-bottom: 5px;
+    font-family: 'Rajdhani', sans-serif;
+}
+.plan-duration {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+.features-list {
+    list-style: none;
+    padding: 0;
+    margin: 25px 0;
+    text-align: left;
+}
+.features-list li {
+    margin-bottom: 12px;
+    color: #e5e7eb;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.features-list li i {
+    font-size: 0.85rem;
+}
+.btn-purchase {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: filter 0.2s, box-shadow 0.2s;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-family: 'Rajdhani', sans-serif;
+}
+.btn-purchase:hover {
+    filter: brightness(1.2);
+}
+</style>
+
+<div class="plans-container">
+    <h1 class="plans-title"><i class="fa-solid fa-gem" style="color:#00ccff;"></i> Upgrade to Admin</h1>
+    <p class="plans-subtitle">Unlock custom hosting features, moderation rights, and shape the gaming arena.</p>
+
+    <div class="cards-grid">
+        {% for plan in plans %}
+        {% set border_glow = "0 4px 20px " + plan.theme_color + "22" %}
+        {% set hover_glow = "0 8px 30px " + plan.theme_color + "44" %}
+        
+        <div class="plan-card" style="border: 2px solid {{ plan.theme_color }}; box-shadow: {{ border_glow }};">
+            <style>
+                .plan-card-{{ plan.id }}:hover {
+                    box-shadow: {{ hover_glow }} !important;
+                }
+            </style>
+            
+            <div class="plan-header">
+                <span class="plan-badge" style="background: {{ plan.theme_color }}33; color: {{ plan.theme_color }}; border: 1px solid {{ plan.theme_color }};">Active Card</span>
+                <h2 class="plan-name" style="color: {{ plan.theme_color }};">{{ plan.name }}</h2>
+                <div class="plan-price" style="color: #fff;">₹{{ plan.price }}</div>
+                <div class="plan-duration">{{ plan.duration_days }} Days Duration</div>
+            </div>
+
+            <ul class="features-list">
+                <li><i class="fa-solid fa-bolt" style="color: {{ plan.theme_color }};"></i> <strong>{{ plan.daily_tournament_limit }}</strong> Daily Tournament Limit</li>
+                <li><i class="fa-solid fa-calendar-week" style="color: {{ plan.theme_color }};"></i> <strong>{{ plan.weekly_tournament_limit }}</strong> Weekly Tournament Limit</li>
+                {% if plan.features %}
+                    {% for feat in plan.features.split(',') %}
+                    <li><i class="fa-solid fa-square-check" style="color: {{ plan.theme_color }};"></i> {{ feat.strip() }}</li>
+                    {% endfor %}
+                {% else %}
+                    <li><i class="fa-solid fa-square-check" style="color: {{ plan.theme_color }};"></i> Full Admin access</li>
+                {% endif %}
+            </ul>
+
+            <form action="{{ url_for('purchase_admin_plan', plan_id=plan.id) }}" method="POST" onsubmit="return confirm('Confirm purchasing {{ plan.name }} card for ₹{{ plan.price }}?');">
+                <button type="submit" class="btn-purchase" style="background: {{ plan.theme_color }}; color: {% if plan.theme_color == '#f59e0b' or plan.theme_color == '#00ccff' %}#000{% else %}#fff{% endif %}; box-shadow: 0 0 10px {{ plan.theme_color }}66;">
+                    <i class="fa-solid fa-cart-shopping"></i> Purchase Card
+                </button>
+            </form>
+        </div>
+        {% else %}
+        <div style="grid-column: 1 / -1; padding: 40px; text-align: center; color: var(--text-muted);">
+            <i class="fa-solid fa-ban" style="font-size: 3rem; margin-bottom: 10px; display: block; opacity: 0.3;"></i>
+            <p>No subscription plan cards currently configured by the Owner.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

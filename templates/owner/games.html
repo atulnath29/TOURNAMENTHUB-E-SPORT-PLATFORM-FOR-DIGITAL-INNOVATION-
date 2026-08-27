@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:30px;">
+        <h2><i class="fa-solid fa-gamepad"></i> Manage Platform Games</h2>
+        <a href="{{ url_for('owner_home') }}" class="btn-primary" style="background:#1f2937;">Back to Dashboard</a>
+    </div>
+
+    <div class="dashboard-layout" style="display:flex; gap:20px;">
+        
+        <!-- Add Game Form -->
+        <div class="sidebar" style="width:350px;">
+            <div class="card">
+                <h3 style="margin-bottom:15px;">Add New Game</h3>
+                <form action="{{ url_for('add_game') }}" method="POST" enctype="multipart/form-data">
+                    <div class="input-group">
+                        <i class="fa-solid fa-heading"></i>
+                        <input type="text" name="name" placeholder="Game Name" required>
+                    </div>
+                    <div class="input-group" style="margin-bottom:15px;">
+                        <textarea name="description" placeholder="Game Description" required style="width:100%; padding:10px; background:#1f2937; border:1px solid #374151; border-radius:8px; color:white; resize:vertical; min-height:80px; font-family:var(--font-body);"></textarea>
+                    </div>
+                    <div class="input-group">
+                        <label style="display:block; margin-bottom:5px; color:var(--text-muted); font-size:0.9rem;">Game Icon (Image)</label>
+                        <input type="file" name="icon" accept="image/png, image/jpeg, image/webp" style="background:transparent; border:1px dashed #374151; padding:10px;" required>
+                    </div>
+                    <button type="submit" class="btn-primary full-width"><i class="fa-solid fa-plus"></i> Add Game</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Existing Games List -->
+        <div class="main-content" style="flex:1;">
+            <div class="card">
+                <h3 style="margin-bottom:15px;">Existing Games</h3>
+                <div class="grid-cards" style="grid-template-columns:repeat(auto-fill, minmax(200px, 1fr));">
+                    {% for game in games %}
+                    <div class="card" style="text-align:center; padding:15px; position:relative;">
+                        <div style="width:100%; height:100px; background:#1f2937; border-radius:8px; margin-bottom:10px; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+                            {% if game.icon_emoji %}
+                                <img src="{{ url_for('static', filename='uploads/' + game.icon_emoji) }}" style="width:100%; height:100%; object-fit:cover;">
+                            {% else %}
+                                <i class="fa-solid fa-gamepad fa-2x"></i>
+                            {% endif %}
+                        </div>
+                        <h4 style="margin:0;">{{ game.name }}</h4>
+                        
+                        <form action="{{ url_for('delete_game', game_id=game.id) }}" method="POST" style="margin-top:10px;">
+                            <button type="submit" class="btn-primary full-width" style="background:var(--accent-red); padding:5px; font-size:0.8rem;" onclick="return confirm('Delete this game? This will remove all associated tournaments and user game IDs!');"><i class="fa-solid fa-trash"></i> Delete</button>
+                        </form>
+                    </div>
+                    {% else %}
+                    <p style="color:var(--text-muted);">No games added yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

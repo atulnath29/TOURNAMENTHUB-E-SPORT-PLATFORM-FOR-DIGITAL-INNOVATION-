@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ site_name }} — Level Up Gaming</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+
+    {% if current_user.is_authenticated %}
+    <nav class="navbar">
+        <div class="nav-left">
+            <a href="{{ url_for('index') }}" class="logo">
+                <img src="{{ url_for('static', filename=logo_path) }}" alt="Logo" class="nav-logo-img">
+            </a>
+            {% if current_user.role in ['admin', 'owner'] %}
+            <span class="role-badge">{{ current_user.role|capitalize }}</span>
+            {% endif %}
+            <div class="search-bar">
+                <i class="fa-solid fa-search"></i>
+                <input type="text" id="searchInput" placeholder="Search by name, UID, or tournament">
+                <div id="searchResults" class="search-results"></div>
+            </div>
+        </div>
+        
+        <div class="nav-right">
+            <a href="{{ url_for('user_home') }}" class="nav-link"><i class="fa-solid fa-home"></i> Home</a>
+            {% if current_user.role == 'user' %}
+            <a href="{{ url_for('browse_admin_plans') }}" class="nav-link" style="color:#00ccff; font-weight:700;"><i class="fa-solid fa-gem"></i> Become Admin</a>
+            {% endif %}
+            {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('admin_home') }}" class="nav-link" style="color:var(--accent-green); font-weight:700;"><i class="fa-solid fa-gauge"></i> Admin Panel</a>
+            {% elif current_user.role == 'owner' %}
+            <a href="{{ url_for('owner_home') }}" class="nav-link" style="color:var(--accent-purple); font-weight:700;"><i class="fa-solid fa-crown"></i> Owner Panel</a>
+            {% endif %}
+            <a href="{{ url_for('tournaments') }}" class="nav-link"><i class="fa-solid fa-trophy"></i> Tournaments</a>
+            <a href="{{ url_for('chat_page') }}" class="nav-link" id="chatNavLink"><i class="fa-solid fa-comment-dots"></i> Chat <span class="chat-badge" id="chatBadge" style="display:none;">0</span></a>
+            {% if current_user.role != 'owner' %}
+            <a href="{{ url_for('user_helpline') }}" class="nav-link"><i class="fa-solid fa-circle-question"></i> Help Desk</a>
+            {% endif %}
+            
+            <div class="nav-icon-wrap" id="notificationBtn">
+                <i class="fa-solid fa-bell"></i>
+                <span class="badge" id="notificationBadge" style="display:none;">0</span>
+                <div class="notifications-dropdown" id="notificationsDropdown">
+                    <div class="notif-header">Notifications <span id="markRead">Mark all read</span></div>
+                    <div class="notif-body" id="notifList">
+                        <!-- Ajax loaded -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="profile-dropdown">
+                <div class="profile-trigger">
+                    <img src="{{ url_for('static', filename='uploads/' + current_user.profile_pic) }}" alt="Profile" class="nav-avatar">
+                    <span>{{ current_user.username }}</span>
+                    <i class="fa-solid fa-caret-down"></i>
+                </div>
+                <div class="profile-menu">
+                    <a href="{{ url_for('profile') }}"><i class="fa-solid fa-user"></i> Profile</a>
+                    <a href="{{ url_for('logout') }}"><i class="fa-solid fa-sign-out-alt"></i> Logout</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <div class="messages">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-msg flash-{{ category }} fade-in-up">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <main class="fade-in-up">
+        {% if current_user.is_authenticated and request.endpoint != 'index' and request.endpoint != 'user_home' and request.endpoint != 'admin_home' and request.endpoint != 'owner_home' %}
+        <div style="max-width: 1400px; margin: 20px auto 0; padding: 0 20px;">
+            <button onclick="history.back()" class="btn-primary" style="background:transparent; border:1px solid #374151; color:var(--text-muted); font-size:0.9rem; padding:5px 15px;"><i class="fa-solid fa-arrow-left"></i> Back</button>
+        </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

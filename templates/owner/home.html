@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Cropper.js -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
+<div class="dashboard-container">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:30px;">
+        <h2>Owner Dashboard <span style="background:var(--accent-green); font-size:0.8rem; padding:2px 8px; border-radius:4px; vertical-align:middle;">SUPER ADMIN</span></h2>
+        <div style="display:flex; gap:10px;">
+            <a href="{{ url_for('owner_home') }}" class="btn-primary">Overview</a>
+            <a href="{{ url_for('owner_users') }}" class="btn-primary" style="background:#1f2937;">Users</a>
+            <a href="{{ url_for('owner_admins') }}" class="btn-primary" style="background:#1f2937;">Admins</a>
+            <a href="{{ url_for('owner_games') }}" class="btn-primary" style="background:#1f2937;">Games</a>
+            <a href="{{ url_for('owner_revenue') }}" class="btn-primary" style="background:#1f2937;">Revenue</a>
+        </div>
+    </div>
+
+    <div class="dashboard-layout" style="display:flex; gap:20px;">
+        <div class="main-content" style="flex:1;">
+            
+            <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:15px; margin-bottom:20px;">
+                <div class="card" style="text-align:center; padding:15px;">
+                    <h5 style="color:var(--text-muted); font-size:0.8rem;">Total Users</h5>
+                    <h2 style="font-size:2rem; color:var(--accent-purple); margin:5px 0 0;">{{ stats.users }}</h2>
+                </div>
+                <div class="card" style="text-align:center; padding:15px;">
+                    <h5 style="color:var(--text-muted); font-size:0.8rem;">Total Admins</h5>
+                    <h2 style="font-size:2rem; color:var(--accent-purple); margin:5px 0 0;">{{ stats.admins }}</h2>
+                </div>
+                <div class="card" style="text-align:center; padding:15px;">
+                    <h5 style="color:var(--text-muted); font-size:0.8rem;">Platform Games</h5>
+                    <h2 style="font-size:2rem; color:var(--accent-green); margin:5px 0 0;">{{ stats.games }}</h2>
+                </div>
+                <div class="card" style="text-align:center; padding:15px;">
+                    <h5 style="color:var(--text-muted); font-size:0.8rem;">All Tournaments</h5>
+                    <h2 style="font-size:2rem; color:#eab308; margin:5px 0 0;">{{ stats.tournaments }}</h2>
+                </div>
+            </div>
+
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; margin-bottom:15px;">
+                    <h3>Manage Homepage Sliders</h3>
+                    <a href="{{ url_for('owner_slides') }}" class="btn-primary" style="padding:5px 15px; font-size:0.9rem;"><i class="fa-solid fa-image"></i> Edit Slides</a>
+                </div>
+                <div style="width:100%; height:150px; background:#1f2937; border-radius:8px; display:flex; align-items:center; justify-content:center; border:2px dashed #374151;">
+                    <span style="color:var(--text-muted);">No slides currently active.</span>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top:20px; border:1px solid rgba(119, 0, 255, 0.3);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                    <h3><i class="fa-solid fa-headset" style="color:var(--accent-purple);"></i> Help Desk Central Inbox</h3>
+                </div>
+                
+                <div style="display:flex; flex-direction:column; gap:15px; max-height:400px; overflow-y:auto; padding-right:5px;">
+                    {% for t in tickets %}
+                    <div style="background:rgba(255,255,255,0.02); border:1px solid #374151; border-radius:8px; padding:15px; border-left:4px solid {% if t.status == 'resolved' %}var(--accent-green){% else %}#f59e0b{% endif %};">
+                        
+                        <div style="display:flex; justify-content:space-between; margin-bottom:10px; flex-wrap:wrap; gap:10px;">
+                            <div>
+                                <h4 style="margin:0 0 5px; font-size:1rem; color:white;">{{ t.subject }}</h4>
+                                <div style="font-size:0.75rem; color:var(--text-muted);">
+                                    By: <a href="{{ url_for('public_profile', uid=t.uid) }}" style="color:var(--accent-green); text-decoration:none;">{{ t.username }}</a> ({{ t.uid }}) &middot; {{ t.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                </div>
+                            </div>
+                            <span style="font-size:0.75rem; padding:2px 6px; border-radius:4px; font-weight:bold; background:{% if t.status == 'resolved' %}rgba(16, 185, 129, 0.15){% else %}rgba(245, 158, 11, 0.15){% endif %}; color:{% if t.status == 'resolved' %}var(--accent-green){% else %}#f59e0b{% endif %}; height:fit-content;">
+                                {% if t.status == 'resolved' %}<i class="fa-solid fa-check-circle"></i> Resolved{% else %}<i class="fa-regular fa-clock"></i> Open{% endif %}
+                            </span>
+                        </div>
+                        
+                        <div style="background:#111827; padding:8px; border-radius:5px; font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">
+                            {{ t.message }}
+                        </div>
+                        
+                        {% if t.status == 'open' %}
+                        <form action="{{ url_for('owner_helpline_reply', ticket_id=t.id) }}" method="POST">
+                            <div style="display:flex; gap:8px;">
+                                <input type="text" name="reply" placeholder="Type your reply to resolve..." style="flex:1; padding:8px 12px; background:#1f2937; border:1px solid #374151; color:white; border-radius:5px; font-size:0.85rem;" required>
+                                <button type="submit" class="btn-primary" style="background:var(--accent-purple); font-size:0.85rem; padding:6px 12px;"><i class="fa-solid fa-paper-plane"></i> Reply</button>
+                            </div>
+                        </form>
+                        {% else %}
+                        <div style="background:rgba(119, 0, 255, 0.05); border:1px solid rgba(119, 0, 255, 0.2); padding:8px; border-radius:5px; font-size:0.85rem;">
+                            <strong style="color:var(--accent-purple); font-size:0.8rem;"><i class="fa-solid fa-crown"></i> Your Reply:</strong>
+                            <p style="margin:3px 0 0; color:white;">{{ t.reply }}</p>
+                        </div>
+                        {% endif %}
+                        
+                    </div>
+                    {% else %}
+                    <div style="text-align:center; padding:30px; color:var(--text-muted); font-size:0.9rem;">
+                        <i class="fa-solid fa-clipboard-check" style="font-size:1.8rem; margin-bottom:8px;"></i>
+                        <p>No support tickets found.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+
+        <div class="sidebar" style="width:300px;">
+            <div class="card" style="margin-bottom:20px;">
+                <h3 style="margin-bottom:15px;">Owner Controls</h3>
+                <a href="{{ url_for('owner_games') }}" class="btn-primary full-width" style="margin-bottom:10px; background:#1f2937;"><i class="fa-solid fa-gamepad"></i> Manage Games</a>
+                <a href="{{ url_for('owner_admins') }}" class="btn-primary full-width" style="margin-bottom:10px; background:#1f2937;"><i class="fa-solid fa-users-gear"></i> Manage Admins</a>
+                <a href="{{ url_for('owner_leaderboard') }}" class="btn-primary full-width" style="margin-bottom:10px; background:#1f2937;"><i class="fa-solid fa-ranking-star"></i> Global Leaderboard</a>
+                <a href="{{ url_for('tournaments') }}" class="btn-primary full-width" style="margin-bottom:10px; background:#1f2937;"><i class="fa-solid fa-trophy"></i> All Tournaments</a>
+                <a href="{{ url_for('owner_revenue') }}" class="btn-primary full-width" style="background:#1f2937;"><i class="fa-solid fa-hand-holding-dollar"></i> Revenue Panel</a>
+            </div>
+
+            <div class="card" style="border:1px solid var(--accent-purple);">
+                <h3 style="margin-bottom:15px; color:var(--accent-purple);"><i class="fa-solid fa-image"></i> Website Logo Control</h3>
+                <div style="display:flex; justify-content:center; align-items:center; background:#1f2937; padding:15px; border-radius:8px; border:1px solid #374151; margin-bottom:15px;">
+                    <img src="{{ url_for('static', filename=logo_path) }}" style="max-height:80px; max-width:100%; border-radius:6px; object-fit:contain;" alt="Current Logo">
+                </div>
+                <form action="{{ url_for('owner_change_logo') }}" method="POST" enctype="multipart/form-data" id="logoForm">
+                    <input type="file" id="logoFileInput" accept="image/*" style="width:100%; font-size:0.8rem; background:#111827; border:1px solid #374151; padding:6px; border-radius:4px; color:var(--text-muted); margin-bottom:10px;">
+                    <input type="file" name="logo" id="logoCroppedInput" style="display:none;">
+                    <button type="submit" class="btn-primary full-width" style="font-size:0.85rem; padding:8px; background:var(--accent-purple); border:none;"><i class="fa-solid fa-upload"></i> Upload &amp; Replace</button>
+                </form>
+            </div>
+            <div class="card" style="border:1px solid #374151; margin-top:20px;">
+                <h3 style="margin-bottom:15px; color:white;"><i class="fa-solid fa-pen-to-square" style="color:var(--accent-green);"></i> Website Name</h3>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">Current: <strong style="color:white;">{{ site_name }}</strong></p>
+                <form action="{{ url_for('owner_change_site_name') }}" method="POST">
+                    <div class="input-group" style="margin-bottom:10px;">
+                        <i class="fa-solid fa-signature"></i>
+                        <input type="text" name="site_name" placeholder="New website name" value="{{ site_name }}" required>
+                    </div>
+                    <button type="submit" class="btn-primary full-width" style="font-size:0.85rem; padding:8px; background:var(--accent-green); border:none;"><i class="fa-solid fa-save"></i> Save Name</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Logo Crop Modal -->
+<div id="logoCropModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9999; align-items:center; justify-content:center;">
+    <div style="background:#111827; border:1px solid #374151; border-radius:12px; padding:20px; width:min(90vw,480px); max-height:90vh; display:flex; flex-direction:column; gap:15px;">
+        <h3 style="margin:0; color:white;"><i class="fa-solid fa-crop-simple" style="color:var(--accent-purple);"></i> Crop Logo</h3>
+        <div style="max-height:55vh; overflow:hidden; border-radius:8px; background:#000;">
+            <img id="logoCropImage" src="" style="display:block; max-width:100%;">
+        </div>
+        <div style="display:flex; gap:10px; justify-content:flex-end;">
+            <button onclick="closeLogoCropModal()" style="background:#374151; border:none; color:white; padding:8px 18px; border-radius:8px; cursor:pointer;">Cancel</button>
+            <button onclick="applyLogoCrop()" class="btn-primary" style="padding:8px 18px;"><i class="fa-solid fa-check"></i> Crop & Upload</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+<script>
+let logoCropper = null;
+
+document.getElementById('logoFileInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+        const img = document.getElementById('logoCropImage');
+        img.src = ev.target.result;
+        document.getElementById('logoCropModal').style.display = 'flex';
+        if (logoCropper) { logoCropper.destroy(); }
+        logoCropper = new Cropper(img, {
+            aspectRatio: NaN,
+            viewMode: 1,
+            autoCropArea: 0.9,
+            movable: true,
+            zoomable: true,
+        });
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+});
+
+function closeLogoCropModal() {
+    document.getElementById('logoCropModal').style.display = 'none';
+    if (logoCropper) { logoCropper.destroy(); logoCropper = null; }
+}
+
+function applyLogoCrop() {
+    if (!logoCropper) return;
+    logoCropper.getCroppedCanvas({ maxWidth: 600 }).toBlob(function(blob) {
+        const file = new File([blob], 'logo.jpg', { type: 'image/jpeg' });
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        document.getElementById('logoCroppedInput').files = dt.files;
+        closeLogoCropModal();
+        document.getElementById('logoForm').submit();
+    }, 'image/jpeg', 0.92);
+}
+</script>
+{% endblock %}
